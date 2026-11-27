@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>중1 과학 - 기체의 압력 강의 화면</title>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css" />
+    <style>
+        :root {
+            --bg-white: #ffffff;
+            --bg-light: #f5f5f7;
+            --bg-dark: #000000;
+            --bg-gray: #1d1d1f;
+            --text-dark: #1d1d1f;
+            --text-light: #f5f5f7;
+            --text-muted-dark: #6e6e73;
+            --text-muted-light: #a1a1a6;
+            --color-blue-light: #2997ff;
+            --color-blue-dark: #0066cc;
+            
+            /* 뜻마다 색 하나 약속표 */
+            --color-particle: #64D2FF;  /* 기체 입자 (하늘) */
+            --color-force: #BF5AF2;     /* 힘/충돌 (보라) */
+            --color-pressure: #FF6A3D;  /* 압력 (붉은 주황) */
+            --color-volume: #FFD60A;    /* 부피 (앰버) */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Pretendard Variable', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            background-color: #000000;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 1920 x 1080 고정 무대 */
+        #stage {
+            width: 1920px;
+            height: 1080px;
+            position: relative;
+            background-color: var(--bg-white);
+            color: var(--text-dark);
+            transform-origin: center center;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        /* 안전 여백 및 레이아웃 */
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1920px;
+            height: 1080px;
+            padding: 78px 120px 120px 120px;
+            display: none;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+
+        .slide.active {
+            display: flex;
+        }
+
+        /* 상단 꼬리표 및 제목 */
+        .slide-tag {
+            font-size: 28px;
+            color: var(--text-muted-dark);
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+        .slide-title {
+            font-size: 64px;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            margin-bottom: 40px;
+        }
+
+        /* 면 색 구분 테마 */
+        .theme-dark {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+        }
+        .theme-dark .slide-tag { color: var(--text-muted-light); }
+        
+        .theme-gray {
+            background-color: var(--bg-gray);
+            color: var(--text-light);
+        }
+        .theme-gray .slide-tag { color: var(--text-muted-light); }
+
+        .theme-light {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+        }
+
+        /* 콘텐츠 배치 컴포넌트 */
+        .content-layout {
+            display: flex;
+            gap: 60px;
+            height: 720px;
+            align-items: flex-start;
+        }
+
+        .text-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .visual-panel {
+            flex: 1;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        /* 카드 스타일 */
+        .card {
+            background-color: var(--bg-light);
+            border-radius: 18px;
+            padding: 40px;
+        }
+        .theme-dark .card { background-color: rgba(255, 255, 255, 0.06); }
+        .theme-gray .card { background-color: rgba(255, 255, 255, 0.06); }
+        .theme-light .card { background-color: #ffffff; }
+
+        /* 학습지 빈칸 스타일 */
+        .blank-sentence {
+            font-size: 38px;
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+
+        .blank-box {
+            display: inline-flex;
+            align-items: center;
+            position: relative;
+            border-bottom: 3px solid currentColor;
+            min-width: 140px;
+            justify-content: center;
+            margin-image: 0 10px;
+            height: 50px;
+            vertical-align: middle;
+        }
+
+        .blank-badge {
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 32px;
+            height: 32px;
+            background-color: #0066cc;
+            color: #ffffff;
+            border-radius: 50%;
+            font-size: 18px;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .theme-dark .blank-badge, .theme-gray .blank-badge { background-color: var(--color-blue-light); }
+
+        .blank-answer {
+            font-size: 38px;
+            font-weight: bold;
+            color: var(--color-blue-dark);
+            opacity: 0;
+            transform: scale(0.8);
+            transition: all 0.3s cubic-bezier(.2,.8,.2,1);
+        }
+        .theme-dark .blank-answer, .theme-gray .blank-answer { color: var(--color-blue-light); }
+
+        .blank-box.revealed .blank-answer {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* 애니메이션 등장 요소 단계 조절 */
+        .step-element {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.5s ease, transform 0.5s cubic-bezier(.2,.8,.2,1);
+        }
+        .step-element.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* 하단 저작권 표시 줄 */
+        .copyright-line {
+            position: absolute;
+            top: 1016px;
+            left: 120px;
+            width: 1680px;
+            font-size: 24px;
+            color: var(--text-muted-dark);
+            border-top: 1px solid rgba(0,0,0,0.1);
+            padding-top: 15px;
+        }
+        .theme-dark .copyright-line, .theme-gray .copyright-line {
+            color: var(--text-muted-light);
+            border-top-color: rgba(255,255,255,0.1);
+        }
+
+        /* 하단 조작 바 */
+        #control-bar {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 10px 25px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        #control-bar:hover, body.mouse-moving #control-bar {
+            opacity: 1;
+        }
+        .ctrl-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 22px;
+            cursor: pointer;
+            padding: 5px 10px;
+        }
+        #page-indicator {
+            color: white;
+            font-size: 20px;
+            min-width: 80px;
+            text-align: center;
+        }
+
+        /* 우측 하단 판서 도구 */
+        #drawing-tool-container {
+            position: absolute;
+            bottom: 30px;
+            right: 40px;
+            z-index: 1001;
+        }
+        #tool-main-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            border: 2px solid rgba(255,255,255,0.4);
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+        }
+        #tool-menu {
+            position: absolute;
+            bottom: 70px;
+            right: 0;
+            background: rgba(29,29,31,0.95);
+            border-radius: 18px;
+            padding: 10px;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        #tool-menu button {
+            background: none;
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            text-align: left;
+            font-size: 18px;
+            cursor: pointer;
+            border-radius: 8px;
+            white-space: nowrap;
+        }
+        #tool-menu button:hover, #tool-menu button.active {
+            background: var(--color-blue-dark);
+        }
+
+        /* 캔버스 */
+        #drawing-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1920px;
+            height: 1080px;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        /* 대본 패널 */
+        #script-panel {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 1920px;
+            height: 180px;
+            background: rgba(11,11,11,0.95);
+            border-top: 2px solid var(--color-blue-dark);
+            color: white;
+            padding: 30px 120px;
+            font-size: 32px;
+            display: none;
+            z-index: 1002;
+        }
+
+        /* 전체보기 오버레이 */
+        #overview-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1920px;
+            height: 1080px;
+            background: rgba(0,0,0,0.9);
+            z-index: 2000;
+            display: none;
+            padding: 100px;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 40px;
+        }
+        .overview-thumb {
+            background: #333;
+            border-radius: 12px;
+            border: 3px solid transparent;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 36px;
+            color: white;
+            height: 250px;
+        }
+        .overview-thumb:hover, .overview-thumb.active {
+            border-color: var(--color-blue-light);
+        }
+
+        /* SVG 애니메이션 객체 스타일 */
+        .particle {
+            fill: var(--color-particle);
+        }
+        .force-arrow {
+            stroke: var(--color-force);
+            stroke-width: 4;
+            fill: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="stage">
+        <!-- 판서용 캔버스 -->
+        <canvas id="drawing-canvas" width="1920" height="1080"></canvas>
+
+        <!-- [장면 1] 표지 페이지 (어두운 테마) -->
+        <div class="slide theme-dark active" data-title="단원 도입" data-steps="1">
+            <div class="slide-tag">VII. 기체의 성질 · 기체의 압력과 부피</div>
+            <div class="slide-title" style="font-size: 80px; margin-top: 100px; text-align: center;">기체의 압력은 어떻게 생길까?</div>
+            
+            <div style="display: flex; justify-content: center; margin-top: 50px;">
+                <svg width="400" height="400" viewBox="0 0 400 400" style="background: rgba(255,255,255,0.05); border-radius: 50%;">
+                    <!-- 기체 입자들이 용기 안에서 불규칙하게 움직이는 시각 효과 모형 -->
+                    <circle cx="100" cy="150" r="12" class="particle"/>
+                    <circle cx="280" cy="120" r="12" class="particle"/>
+                    <circle cx="150" cy="280" r="12" class="particle"/>
+                    <circle cx="300" cy="260" r="12" class="particle"/>
+                    <path d="M 100 150 L 130 130" stroke="rgba(255,255,255,0.3)" stroke-width="2" marker-end="url(#arrow)"/>
+                    <path d="M 280 120 L 250 140" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+                </svg>
+            </div>
+
+            <div class="step-element" data-step="1" style="text-align: center; font-size: 36px; margin-top: 60px; color: var(--color-blue-light);">
+                💡 번호가 붙은 칸이 열리면 학습지의 같은 번호 칸에 적습니다.
+            </div>
+            
+            <div class="copyright-line">© 2026 해누리중학교 과학 교실 · All rights reserved.</div>
+        </div>
+
+        <!-- [장면 2] 개념 정리 페이지 (밝은 테마) -->
+        <div class="slide theme-light" data-title="기체 압력의 정의" data-steps="2">
+            <div class="slide-tag">01. 기체의 압력과 분자 운동</div>
+            <div class="slide-title">기체의 압력이란?</div>
+
+            <div class="content-layout">
+                <div class="text-panel">
+                    <div class="card step-element visible">
+                        <div class="blank-sentence">
+                            1. 기체의 압력: 기체 입자들이 끊임없이 운동하면서 용기 벽면에 
+                            <span class="blank-box" data-blank-id="1">
+                                <span class="blank-badge">1</span>
+                                <span class="blank-answer">충돌</span>
+                            </span> 
+                            하기 때문에 나타나는 힘입니다.
+                        </div>
+                    </div>
+
+                    <div class="card step-element" data-step="1">
+                        <div class="blank-sentence">
+                            2. 기체 압력의 특징: 모든 
+                            <span class="blank-box" data-blank-id="2">
+                                <span class="blank-badge">2</span>
+                                <span class="blank-answer">방향</span>
+                            </span> 
+                            으로 같은 크기의 압력이 작용합니다.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="visual-panel card step-element" data-step="2" style="flex: 0.8; height: 80%;">
+                    <!-- 모든 방향으로 작용하는 압력의 SVG 표현 -->
+                    <svg width="400" height="400" viewBox="0 0 400 400">
+                        <circle cx="200" cy="200" r="120" fill="none" stroke="#1d1d1f" stroke-width="4"/>
+                        <!-- 사방으로 향하는 화살표 (압력의 방향성 모사) -->
+                        <path d="M 200 80 L 200 40" class="force-arrow" marker-end="url(#arrow-dark)"/>
+                        <path d="M 200 320 L 200 360" class="force-arrow"/>
+                        <path d="M 80 200 L 40 200" class="force-arrow"/>
+                        <path d="M 320 200 L 360 200" class="force-arrow"/>
+                        <text x="200" y="205" font-size="28" font-weight="bold" text-anchor="middle" fill="var(--color-pressure)">모든 방향</text>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="copyright-line">© 2026 해누리중학교 과학 교실 · All rights reserved.</div>
+        </div>
+
+        <!-- [장면 3] 시뮬레이션 및 실험 (회색 테마) -->
+        <div class="slide theme-gray" data-title="압력 변화 시뮬레이션" data-steps="2">
+            <div class="slide-tag">02. 압력의 크기를 결정하는 요인</div>
+            <div class="slide-title">입자 수와 압력의 관계</div>
+
+            <div class="content-layout">
+                <div class="text-panel">
+                    <div class="card step-element visible">
+                        <div class="blank-sentence">
+                            3. 용기 속 기체 입자의 수가 많아질수록 벽면에 충돌하는 
+                            <span class="blank-box" data-blank-id="3">
+                                <span class="blank-badge">3</span>
+                                <span class="blank-answer">횟수</span>
+                            </span> 
+                            가 증가하므로 기체의 압력이 커집니다.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="visual-panel card" style="background: rgba(255,255,255,0.03);">
+                    <!-- 실시간 동적 렌더링 영역 느낌을 주는 SVG 구조 -->
+                    <svg width="500" height="400" viewBox="0 0 500 400" id="sim-svg">
+                        <rect x="50" y="50" width="400" height="300" fill="none" stroke="#f5f5f7" stroke-width="4"/>
+                        <!-- 단계별로 추가되는 가상의 입자 무리 배치 -->
+                        <g id="particles-group-1">
+                            <circle cx="100" cy="150" r="10" fill="var(--color-particle)"/>
+                            <circle cx="200" cy="250" r="10" fill="var(--color-particle)"/>
+                        </g>
+                        <g id="particles-group-2" class="step-element" data-step="1">
+                            <circle cx="120" cy="280" r="10" fill="var(--color-pressure)"/>
+                            <circle cx="350" cy="120" r="10" fill="var(--color-pressure)"/>
+                            <circle cx="280" cy="180" r="10" fill="var(--color-pressure)"/>
+                            <text x="250" y="380" font-size="26" fill="var(--color-pressure)" text-anchor="middle">충돌 빈도 및 압력 증가!</text>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="copyright-line">© 2026 해누리중학교 과학 교실 · All rights reserved.</div>
+        </div>
+
+        <!-- 하단 공통 내비게이션 바 -->
+        <div id="control-bar">
+            <button class="ctrl-btn" id="btn-prev">←</button>
+            <div id="page-indicator">1 / 3</div>
+            <button class="ctrl-btn" id="btn-next">→</button>
+            <button class="ctrl-btn" id="btn-menu">O</button>
+            <button class="ctrl-btn" id="btn-script">T</button>
+        </div>
+
+        <!-- 판서 메뉴 컴포넌트 -->
+        <div id="drawing-tool-container">
+            <button id="tool-main-btn">✏️</button>
+            <div id="tool-menu">
+                <button id="tool-laser">레이저 포인터</button>
+                <button id="tool-pen">빨간 펜</button>
+                <button id="tool-clear">모두 지우기</button>
+            </div>
+        </div>
+
+        <!-- 대본 자막 레이어 -->
+        <div id="script-panel">대본 영역</div>
+
+        <!-- 전체 단원 오버레이 맵 -->
+        <div id="overview-overlay">
+            <div class="overview-thumb" data-target="0">1. 단원 도입</div>
+            <div class="overview-thumb" data-target="1">2. 기체 압력의 정의</div>
+            <div class="overview-thumb" data-target="2">3. 압력 변화 조건</div>
+        </div>
+    </div>
+
+    <script>
+        // --- 슬라이드 프레임워크 엔진 핵심 상태 관리 ---
+        const state = {
+            currentSlide: 0,
+            currentStep: 0,
+            maxSlides: 3,
+            scriptMode: false,
+            overviewMode: false,
+            drawMode: 'none', // 'laser', 'pen', 'none'
+            scripts: [
+                "여러분 반갑습니다. 오늘은 기체의 성질 중 첫 번째 시간인 기체의 압력에 대해 배워보겠습니다. 학습지를 함께 보며 채워나가 봅시다.",
+                "기체의 압력은 입자가 가만히 멈춰있지 않고 사방으로 운동하며 충돌하기 때문에 생기는 현상입니다. 바람을 불어넣은 풍선이 팽팽한 이유도 이것이죠.",
+                "밀폐된 용기 안에 기체 입자 수를 늘리면 어떻게 될까요? 벽면에 쾅쾅 부딪히는 횟수가 늘어나므로 내부 압력은 자연스럽게 커지게 됩니다."
+            ]
+        };
+
+        const slides = document.querySelectorAll('.slide');
+        const pageIndicator = document.getElementById('page-indicator');
+        const scriptPanel = document.getElementById('script-panel');
+        const overviewOverlay = document.getElementById('overview-overlay');
+
+        // 1920x1080 반응형 스케일링 엔진
+        function resizeStage() {
+            const stage = document.getElementById('stage');
+            const windowWidth = window.innerWidth;
+            const windowHeight = window.innerHeight;
+            
+            const scaleX = windowWidth / 1920;
+            const scaleY = windowHeight / 1080;
+            const scale = Math.min(scaleX, scaleY);
+            
+            stage.style.transform = `scale(${scale})`;
+        }
+        window.addEventListener('resize', resizeStage);
+        resizeStage();
+
+        // 마우스 무브 제어 흐름 (컨트롤바 가시성용)
+        let mouseTimer;
+        document.body.addEventListener('mousemove', () => {
+            document.body.classList.add('mouse-moving');
+            clearTimeout(mouseTimer);
+            mouseTimer = setTimeout(() => {
+                document.body.classList.remove('mouse-moving');
+            }, 2000);
+        });
+
+        // 상태 반영 렌더러 함수
+        function updateDisplay() {
+            slides.forEach((slide, idx) => {
+                if (idx === state.currentSlide) {
+                    slide.classList.add('active');
+                    
+                    // 현재 스텝에 맞는 하위 요소 제어
+                    const elements = slide.querySelectorAll('.step-element');
+                    elements.forEach(el => {
+                        const targetStep = parseInt(el.getAttribute('data-step') || '0');
+                        if (targetStep <= state.currentStep) {
+                            el.classList.add('visible');
+                        } else {
+                            el.classList.remove('visible');
+                        }
+                    });
+
+                    // 빈칸 박스 제어
+                    const blanks = slide.querySelectorAll('.blank-box');
+                    blanks.forEach(blank => {
+                        const blankId = parseInt(blank.getAttribute('data-blank-id') || '0');
+                        // 설계서 규칙에 따른 정합 매핑
+                        if (state.currentStep >= blankId || (idx === 1 && blankId === 1 && state.currentStep >= 0)) {
+                            // 현재 스텝 기준 활성화 체크
+                            if(blankId <= state.currentStep) {
+                                blank.classList.add('revealed');
+                            } else {
+                                blank.classList.remove('revealed');
+                            }
+                        } else {
+                            blank.classList.remove('revealed');
+                        }
+                    });
+                } else {
+                    slide.classList.remove('active');
+                }
+            });
+
+            pageIndicator.innerText = `${state.currentSlide + 1} / ${state.maxSlides}`;
+            scriptPanel.innerText = state.scripts[state.currentSlide];
+            
+            // 해시 동기화 규칙 충족
+            window.location.hash = `${state.currentSlide + 1}.${state.currentStep}`;
+        }
+
+        // 탐색 인터페이스 함수
+        function next() {
+            const activeSlide = slides[state.currentSlide];
+            const maxSteps = parseInt(activeSlide.getAttribute('data-steps') || '0');
+            
+            if (state.currentStep < maxSteps) {
+                state.currentStep++;
+            } else if (state.currentSlide < state.maxSlides - 1) {
+                state.currentSlide++;
+                state.currentStep = 0;
+                clearCanvas(); // 다른 장면 진입 시 판서 초기화 규칙
+            }
+            updateDisplay();
+        }
+
+        function prev() {
+            if (state.currentStep > 0) {
+                state.currentStep--;
+            } else if (state.currentSlide > 0) {
+                state.currentSlide--;
+                const prevSlide = slides[state.currentSlide];
+                state.currentStep = parseInt(prevSlide.getAttribute('data-steps') || '0');
+                clearCanvas();
+            }
+            updateDisplay();
+        }
+
+        // 이벤트 바인딩
+        document.getElementById('btn-next').addEventListener('click', next);
+        document.getElementById('btn-prev').addEventListener('click', prev);
+        
+        document.getElementById('btn-script').addEventListener('click', () => {
+            state.scriptMode = !state.scriptMode;
+            scriptPanel.style.display = state.scriptMode ? 'block' : 'none';
+        });
+
+        document.getElementById('btn-menu').addEventListener('click', () => {
+            state.overviewMode = !state.overviewMode;
+            overviewOverlay.style.display = state.overviewMode ? 'grid' : 'none';
+        });
+
+        document.querySelectorAll('.overview-thumb').forEach(thumb => {
+            thumb.addEventListener('click', (e) => {
+                state.currentSlide = parseInt(e.target.getAttribute('data-target'));
+                state.currentStep = 0;
+                state.overviewMode = false;
+                overviewOverlay.style.display = 'none';
+                clearCanvas();
+                updateDisplay();
+            });
+        });
+
+        // 키보드 숏컷 설정 매핑
+        window.addEventListener('keydown', (e) => {
+            if (state.overviewMode) {
+                if (e.key === 'Escape' || e.key === 'o' || e.key === 'O') {
+                    state.overviewMode = false;
+                    overviewOverlay.style.display = 'none';
+                }
+                return;
+            }
+            
+            switch(e.key) {
+                case 'ArrowRight':
+                case ' ':
+                case 'Enter':
+                    next();
+                    break;
+                case 'ArrowLeft':
+                case 'Backspace':
+                    prev();
+                    break;
+                case 't':
+                case 'T':
+                case 'n':
+                case 'N':
+                    document.getElementById('btn-script').click();
+                    break;
+                case 'o':
+                case 'O':
+                    document.getElementById('btn-menu').click();
+                    break;
+            }
+        });
+
+        // --- 판서 엔진 비즈니스 로직 ---
+        const canvas = document.getElementById('drawing-canvas');
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+        let laserTimeout;
+
+        document.getElementById('tool-main-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            const menu = document.getElementById('tool-menu');
+            menu.style.display = menu.style.display === 'flex' ? 'none' : 'flex';
+        });
+
+        function setDrawMode(mode) {
+            state.drawMode = mode;
+            document.querySelectorAll('#tool-menu button').forEach(btn => btn.classList.remove('active'));
+            if(mode !== 'none') {
+                document.getElementById(`tool-${mode}`).classList.add('active');
+            }
+            document.getElementById('tool-menu').style.display = 'none';
+        }
+
+        document.getElementById('tool-laser').addEventListener('click', (e) => { e.stopPropagation(); setDrawMode('laser'); });
+        document.getElementById('tool-pen').addEventListener('click', (e) => { e.stopPropagation(); setDrawMode('pen'); });
+        document.getElementById('tool-clear').addEventListener('click', (e) => { e.stopPropagation(); clearCanvas(); setDrawMode('none'); });
+
+        function clearCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // 윈도우 스케일 감안한 마우스 좌표 보정 연산자
+        function getCanvasCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            return {
+                x: (e.clientX - rect.left) * scaleX,
+                y: (e.clientY - rect.top) * scaleY
+            };
+        }
+
+        window.addEventListener('mousedown', (e) => {
+            if (state.drawMode === 'none' || e.target.closest('#control-bar') || e.target.closest('#drawing-tool-container')) return;
+            isDrawing = true;
+            const coords = getCanvasCoords(e);
+            ctx.beginPath();
+            ctx.moveTo(coords.x, coords.y);
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDrawing) return;
+            const coords = getCanvasCoords(e);
+            
+            if (state.drawMode === 'pen') {
+                ctx.lineTo(coords.x, coords.y);
+                ctx.strokeStyle = '#ff3b30';
+                ctx.lineWidth = 4;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+            } else if (state.drawMode === 'laser') {
+                clearCanvas();
+                ctx.beginPath();
+                ctx.arc(coords.x, coords.y, 10, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 59, 48, 0.8)';
+                ctx.fill();
+                
+                clearTimeout(laserTimeout);
+                laserTimeout = setTimeout(() => { clearCanvas(); }, 1000);
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDrawing = false;
+            if(state.drawMode === 'laser') clearCanvas();
+        });
+
+        // 초기 화면 구동 실행
+        updateDisplay();
+    </script>
+</body>
+</html>
