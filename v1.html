@@ -155,6 +155,14 @@ input.t{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--lin
  .pin .ib{min-width:42px}
  .grp>span{width:100%}
 }
+.ob{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:20px;background:rgb(0 0 0/.55)}
+.ob.on{display:flex}
+.ob .box{max-width:420px;width:100%;background:var(--panel);color:var(--ink);border-radius:20px;padding:22px 20px;box-shadow:0 10px 40px rgb(0 0 0/.3)}
+.ob h2{margin:0 0 8px;font-size:20px}.ob p{margin:0 0 12px;font-size:15px;line-height:1.6}
+.ob ol{margin:0 0 14px;padding-left:20px;font-size:15px;line-height:1.7}
+.ob .bt{display:flex;flex-direction:column;gap:8px}
+.ob button{min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;font-size:16px}
+.ob button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
 </head>
 <body>
@@ -184,6 +192,12 @@ input.t{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--lin
 
 <div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="lb" id="lb"><img id="lbImg" alt="책 사진 크게 보기"></div>
+<div class="ob" id="ob" role="dialog" aria-modal="true"><div class="box">
+ <h2>🔇 여기서는 소리가 안 나요</h2>
+ <p id="obWhy">지금 카카오톡 같은 앱 안에서 열려 있어요. 이런 화면에서는 영어 읽어주기 소리가 나오지 않아요.</p>
+ <ol id="obHow"></ol>
+ <div class="bt"><button class="pri" id="obOpen">크롬으로 열기</button><button id="obCopy">주소 복사하기</button><button id="obClose">그냥 볼게요 (소리 없이)</button></div>
+</div></div>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="file" accept="image/*" multiple class="hidden">
 
@@ -437,16 +451,42 @@ function pick(){const lang=S.accent==='us'?'en-us':'en-gb',want=S.speaker==='mal
  const g=pool.filter(v=>gen(v.name)===want).sort((a,b)=>rank(b)-rank(a));
  const v=g[0]||pool[0];const found=g.length>0;
  return{v,pitch:S.speaker==='child'?1.6:S.speaker==='male'?(found?.95:.6):1.05}}
-let runId=0,playing=false;
+let runId=0,playing=false,muteFails=0;
+/* ---------- in-app browser notice ---------- */
+const UA=navigator.userAgent||'',isAnd=/android/i.test(UA),isIOS=/iphone|ipad|ipod/i.test(UA)||(/macintosh/i.test(UA)&&navigator.maxTouchPoints>1);
+const INAPP=[[/kakaotalk/i,'카카오톡'],[/naver\(inapp|whale.*inapp/i,'네이버 앱'],[/instagram/i,'인스타그램'],[/fban|fbav|fb_iab/i,'페이스북'],[/\bline\//i,'라인'],[/daumapps/i,'다음 앱'],[/band\//i,'밴드'],[/everytimeapp/i,'에브리타임'],[/kakaostory/i,'카카오스토리'],[/twitter/i,'X(트위터)']];
+const inApp=(INAPP.find(([r])=>r.test(UA))||[])[1]||(isAnd&&/; wv\)/.test(UA)?'앱 안의 브라우저':'');
+function openOut(){const url=location.href;
+ if(/kakaotalk/i.test(UA)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(url);return}
+ if(isAnd){location.href='intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end';return}
+ copyUrl(true)}
+function copyUrl(fromOpen){const url=location.href;const done=()=>toast(fromOpen?'주소를 복사했어요. 사파리를 열고 주소창에 붙여넣어 주세요.':'주소를 복사했어요. 크롬이나 사파리 주소창에 붙여넣어 주세요.');
+ try{navigator.clipboard.writeText(url).then(done,()=>{prompt('이 주소를 복사해 주세요',url)})}catch(e){prompt('이 주소를 복사해 주세요',url)}}
+function showOB(why){const o=$('#ob');if(!o)return;
+ $('#obWhy').textContent=why;
+ const how=isIOS?['아래 "주소 복사하기"를 누르거나, 화면 오른쪽 아래(또는 위) ⋯ / 공유 버튼을 눌러요','"Safari로 열기" 또는 "다른 브라우저로 열기"를 골라요']:['아래 "크롬으로 열기"를 눌러요','안 되면 화면 오른쪽 위 ⋮ 버튼에서 "다른 브라우저로 열기"를 골라요'];
+ $('#obHow').innerHTML=how.map(t=>'<li>'+esc(t)+'</li>').join('');
+ $('#obOpen').textContent=isIOS?'사파리로 열기':'크롬으로 열기';o.classList.add('on')}
+function speechDead(){const was=playing;stopAll();muteFails=0;
+ showOB(inApp?`지금 ${inApp} 안에서 열려 있어요. 이런 화면에서는 영어 읽어주기 소리가 나오지 않아요.`:'이 브라우저에서는 영어 읽어주기 소리가 나오지 않는 것 같아요. 크롬이나 사파리에서 열어 주세요.');
+ if(was)setStatus('소리가 나지 않아 읽기를 멈췄어요')}
+setTimeout(()=>{const o=$('#ob');if(!o)return;
+ $('#obOpen').onclick=openOut;$('#obCopy').onclick=()=>copyUrl(false);$('#obClose').onclick=()=>o.classList.remove('on');
+ if(inApp){showOB(`지금 ${inApp} 안에서 열려 있어요. 이런 화면에서는 영어 읽어주기 소리가 나오지 않아요.`);
+  if(/kakaotalk/i.test(UA)&&!sessionStorage.getItem('rt.ext')){sessionStorage.setItem('rt.ext','1');setTimeout(openOut,400)}}},0);
 function say(text,rate,offset=0,run=runId){text=text.replace(/⟦\?⟧/g,' … ');
  return new Promise(res=>{if(run!==runId)return res();
   if(SY&&voices.length){const u=new SpeechSynthesisUtterance(text),p=pick();if(p.v){u.voice=p.v;u.lang=p.v.lang}else u.lang=S.accent==='us'?'en-US':'en-GB';
    u.rate=rate;u.pitch=Math.min(2,p.pitch);
+   const t0=Date.now(),need=Math.min(900,text.length*28/rate);let heard=false;
    const guard=setTimeout(res,text.length*120/rate+4000);
-   u.onboundary=e=>{if(e.name==='word'||e.charIndex!=null)markWord(offset+e.charIndex)};
-   u.onend=u.onerror=()=>{clearTimeout(guard);res()};SY.speak(u)}
+   u.onstart=()=>{heard=true};
+   u.onboundary=e=>{heard=true;if(e.name==='word'||e.charIndex!=null)markWord(offset+e.charIndex)};
+   u.onend=u.onerror=e=>{clearTimeout(guard);
+    if(run===runId&&(e.type==='error'&&e.error!=='interrupted'&&e.error!=='canceled'||(!heard&&Date.now()-t0<need))){if(++muteFails>=2){speechDead();}}else if(heard||Date.now()-t0>=need)muteFails=0;
+    res()};SY.speak(u)}
   else if(TTS){TTS.speak(text,{rate:Math.max(.7,Math.min(1.5,rate)),voice:{female:'airy',male:'rounded',child:'glassy'}[S.speaker],language:'en'}).then(res,res)}
-  else{toast('이 브라우저에서 영어 음성을 찾지 못했어요. 크롬·사파리·엣지에서 열어 주세요.');res()}})}
+  else{speechDead();res()}})}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function stopAll(){runId++;playing=false;try{SY&&SY.cancel()}catch(e){}try{TTS&&TTS.stop()}catch(e){}setPlayIcon();clearWord()}
 async function sayLine(text,run,rate=S.speed){
