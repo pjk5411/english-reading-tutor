@@ -174,6 +174,7 @@ input.t{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--lin
 .gb{width:42px;height:42px;flex:none;border-radius:50%;border:1px solid var(--glassLine);background:var(--glass);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);color:var(--glassInk);display:grid;place-items:center;box-shadow:0 4px 14px rgb(40 25 10/.12);transition:transform .15s,background .2s}
 .gb:hover{transform:translateY(-1px)}.gb:active{transform:scale(.94)}
 .gb svg{width:20px;height:20px}
+.gb[aria-pressed=false]{opacity:.55}.gb[aria-pressed=false]::after{content:"";position:absolute;width:24px;height:2px;background:currentColor;transform:rotate(-45deg);border-radius:2px}.gb{position:relative}
 .gb.txtb{width:auto;border-radius:999px;padding:0 14px;gap:6px;display:inline-flex;align-items:center;font-size:14px;font-weight:600}
 .stage{position:relative;display:grid;place-items:center;padding:6px max(2vw,10px);touch-action:pan-y;min-height:0}
 .spread{position:relative;perspective:2600px;display:grid;width:var(--bw,90vw);height:var(--bh,70vh)}
@@ -276,6 +277,7 @@ input.t{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--lin
   <button class="gb" id="bkHome" title="책장" aria-label="책장으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
   <div class="bk-title"><b id="bkTitle"></b><span id="bkPage"></span></div>
   <button class="gb txtb" id="bkStudy" title="문장 공부"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zm0 0a2 2 0 002 2h13"/><path d="M9 8h6"/></svg><span>공부</span></button>
+  <button class="gb" id="bkSfx" title="효과음 켜기/끄기" aria-label="효과음" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
   <button class="gb" id="bkRev" title="복습 단어" aria-label="복습 단어"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6L12 16.8 6.6 19.7l1.1-6L3.2 9.4l6.1-.8z"/></svg></button>
   <button class="gb" id="bkSetB" title="설정" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
   <button class="gb" id="bkFs" title="전체화면" aria-label="전체화면"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -304,6 +306,7 @@ input.t{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--lin
 <script src="sample.js"></script>
 <script src="books.js"></script>
 <script src="audio.js"></script>
+<script src="sfx.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -315,7 +318,7 @@ const FUNC=new Set('a an the and but or so to of in on at by for with from about
 const SPK={female:'엄마 목소리',male:'엄마 목소리',child:'엄마 목소리'},ACC={us:'미국식(US)',uk:'영국식(UK)'},MODE={full:'처음부터 끝까지 읽기',single:'한 문장씩 읽기'},SPD={0.5:'0.5x 느리게',0.75:'0.75x 천천히',1:'1.0x 보통',1.25:'1.25x 빠르게'};
 
 /* ---------- state ---------- */
-const S=Object.assign({speed:1,speaker:'female',accent:'us',mode:'full',aud:'kid',showKo:true,showTone:false,autoNext:true,voiceName:'',reps:3,flipSound:true},ls.get('settings',{}));S.speaker='female';if(S.voiceName&&/daniel|alex\b|fred|tom\b|aaron|arthur|oliver|ryan|guy|david|mark|george|james|male/i.test(S.voiceName))S.voiceName='';
+const S=Object.assign({speed:1,speaker:'female',accent:'us',mode:'full',aud:'kid',showKo:true,showTone:false,autoNext:true,voiceName:'',reps:3,flipSound:true,sfx:true},ls.get('settings',{}));S.speaker='female';if(S.voiceName&&/daniel|alex\b|fred|tom\b|aaron|arthur|oliver|ryan|guy|david|mark|george|james|male/i.test(S.voiceName))S.voiceName='';
 const saveS=()=>ls.set('settings',S);
 let books=ls.get('books',[]);
 const allBooks=()=>[window.SAMPLE_BOOK,...(window.SAMPLE_BOOKS||[]),...books].filter(Boolean);
@@ -419,20 +422,20 @@ function say(text,rate,offset=0,run=runId){text=text.replace(/⟦\?⟧/g,' … '
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function stopAll(){runId++;playing=false;try{auStop&&auStop()}catch(e){}try{SY&&SY.cancel()}catch(e){}try{TTS&&TTS.stop()}catch(e){}setPlayIcon();clearWord()}
 async function sayLine(text,run,rate=S.speed){
- const RP=book&&book.pages[pg],rsi=RP?RP.s.findIndex(x=>x[0]===text):-1,rsrc=rsi>=0?recSrc(rsi):null;
- if(rsrc){const ok=await playRec(rsrc,text,rate,run);if(ok||run!==runId)return}
+ const RP=book&&book.pages[pg],rsi=RP?RP.s.findIndex(x=>x[0]===text):-1,rent=rsi>=0?recEnt(rsi):null;
+ if(rent){const ok=await playRec(rent.src,text,rate,run,rent.segs);if(ok||run!==runId)return}
  if(rate<=0.75){let off=0;for(const c of chunks(text)){const s=c.join(' ');const at=text.indexOf(c[0],off);await say(s,rate,at<0?off:at,run);if(run!==runId)return;off=(at<0?off:at)+s.length;await wait(rate<=.5?450:260)}}
  else await say(text,rate,0,run)}
 function markWord(ci){clearWord();const li=document.querySelector(`.sl[data-i="${cur}"]`)||document.querySelector('.focus');if(!li)return;let best=null;li.querySelectorAll('.w').forEach(b=>{if(+b.dataset.c<=ci)best=b});if(best)best.classList.add('say')}
 function clearWord(){document.querySelectorAll('.w.say').forEach(b=>b.classList.remove('say'))}
-function setPlayIcon(){const a=$('#bkIcoPlay');if(a){a.classList.toggle('hidden',playing);$('#bkIcoPause').classList.toggle('hidden',!playing);calm(playing)}$('#icoPlay').classList.toggle('hidden',playing);$('#icoPause').classList.toggle('hidden',!playing)}
+function setPlayIcon(){sfxSync();const a=$('#bkIcoPlay');if(a){a.classList.toggle('hidden',playing);$('#bkIcoPause').classList.toggle('hidden',!playing);calm(playing)}$('#icoPlay').classList.toggle('hidden',playing);$('#icoPause').classList.toggle('hidden',!playing)}
 const setStatus=t=>$('#status').textContent=t;
 const setBar=p=>$('#bar').style.width=Math.round(p*100)+'%';
 
 async function play(){if(!book)return;stopAll();const run=runId;playing=true;setPlayIcon();
  while(run===runId){const P=book.pages[pg];
   if(!P.s.length){setStatus('이 장에는 읽을 문장이 없어요');}
-  for(;cur<P.s.length&&run===runId;cur++){paintCur();setStatus(`${pageLabel()} · ${cur+1}번 문장 읽는 중 · ${SPD[S.speed]}`);setBar((cur+1)/P.s.length);
+  for(;cur<P.s.length&&run===runId;cur++){paintCur();if(view==='book'&&S.sfx){const fx=pageFx()[1][cur];if(fx){sfxPlay(fx);await wait(550);if(run!==runId)return}}setStatus(`${pageLabel()} · ${cur+1}번 문장 읽는 중 · ${SPD[S.speed]}`);setBar((cur+1)/P.s.length);
    await sayLine(P.s[cur][0],run);if(run!==runId)return;await wait((cur===P.s.length-1?500:650)/S.speed);
    if(S.mode==='single'&&view!=='book'){playing=false;setPlayIcon();setStatus(`${cur+1}번 문장을 들었어요. 다음 버튼으로 넘어가요`);return}}
   if(run!==runId)return;
@@ -685,16 +688,31 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,sele
 /* ---------- recorded narration ---------- */
 const hh=s=>{let x=5381;for(const ch of s){x=(Math.imul(x,33)^ch.codePointAt(0))>>>0}return x.toString(16)};
 function recVoice(){const AM=window.AUDIO_MAN;if(!AM)return null;return AM.voices[S.accent]||AM.voices[AM.def]||Object.values(AM.voices)[0]}
-function recSrc(si){const v=recVoice();if(!v||!book)return null;const m=v.books[book.id],P=book.pages[pg];
- if(!m||!m[pg]||!P||!P.s[si]||m[pg][si]!==hh(P.s[si][0]))return null;
- return `${v.base}/${book.id}/${String(pg).padStart(2,'0')}_${String(si).padStart(2,'0')}.mp3`}
+function recEnt(si){const v=recVoice();if(!v||!book)return null;const m=v.books[book.id],P=book.pages[pg];
+ if(!m||!m[pg]||!P||!P.s[si])return null;const e=m[pg][si];if(e==null||(Array.isArray(e)?e[0]:e)!==hh(P.s[si][0]))return null;
+ return{src:`${v.base}/${book.id}/${String(pg).padStart(2,'0')}_${String(si).padStart(2,'0')}.mp3`,segs:Array.isArray(e)?e[1]:null}}
+function recSrc(si){const r=recEnt(si);return r&&r.src}
+/* ---------- scene sound effects ---------- */
+const SFXB={};let ambNode=null,ambName=null;
+function ac(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
+function sfxBuf(n){return SFXB[n]||(SFXB[n]=(async()=>{try{if(location.protocol==='file:')return null;const r=await fetch('sfx/'+n+'.mp3');if(!r.ok)return null;const ab=await r.arrayBuffer();return await new Promise((res,rej)=>ac().decodeAudioData(ab,res,rej))}catch(e){return null}})())}
+async function sfxPlay(n,vol=.5){if(!S.sfx||!n)return;const a=ac(),b=a&&await sfxBuf(n);
+ if(b){const s=a.createBufferSource(),g=a.createGain();s.buffer=b;g.gain.value=vol;s.connect(g).connect(a.destination);s.start();return}
+ try{const e=new Audio('sfx/'+n+'.mp3');e.volume=vol;e.play().catch(()=>{})}catch(e){}}
+async function ambSet(n){if(!S.sfx||view!=='book'||!playing)n=null;if(n===ambName)return;const old=ambNode;ambName=n;ambNode=null;if(old)old.stop();if(!n)return;
+ const a=ac(),b=a&&await sfxBuf('a_'+n);if(ambName!==n)return;
+ if(b){const s=a.createBufferSource(),g=a.createGain();s.buffer=b;s.loop=true;g.gain.setValueAtTime(0,a.currentTime);g.gain.linearRampToValueAtTime(.15,a.currentTime+1.5);s.connect(g).connect(a.destination);s.start();
+  ambNode={stop(){try{const t=a.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.9);s.stop(t+1)}catch(e){}}};return}
+ try{const e=new Audio('sfx/a_'+n+'.mp3');e.loop=true;e.volume=.15;e.play().catch(()=>{});ambNode={stop(){e.pause()}}}catch(e){}}
+const pageFx=()=>{const m=window.SFX_MAP&&book&&window.SFX_MAP[book.id];return(m&&m[pg])||[null,{}]};
+function sfxSync(){ambSet(pageFx()[0])}
 const AU=new Audio();AU.preload='auto';let auStop=null;
-function playRec(src,text,rate,run){return new Promise(res=>{if(run!==runId)return res(true);
+function playRec(src,text,rate,run,segs){return new Promise(res=>{if(run!==runId)return res(true);
  let done=false,raf=0;const fin=ok=>{if(done)return;done=true;cancelAnimationFrame(raf);AU.onended=AU.onerror=null;auStop=null;res(ok)};
  auStop=()=>{try{AU.pause()}catch(e){}fin(true)};
  const ws=[];let off=0;text.split(/(\s+)/).forEach(p=>{if(p&&!/^\s+$/.test(p))ws.push({c:off,w:p.replace(/[^A-Za-z0-9]/g,'').length+1.5+(/[,;:]$/.test(p)?2.5:/[.!?…"”]$/.test(p)?3.5:0)});off+=p.length});
  const tot=ws.reduce((a,b)=>a+b.w,0);let last=-1;
- const tick=()=>{if(done)return;const d=AU.duration;if(d&&isFinite(d)&&!AU.paused){const f=Math.min(1,Math.max(0,AU.currentTime-.05)/Math.max(.1,d-.15))*tot;let acc=0,c=null;for(const x of ws){if(acc>f)break;c=x.c;acc+=x.w}if(c!=null&&c!==last){last=c;markWord(c)}}raf=requestAnimationFrame(tick)};
+ const tick=()=>{if(done)return;const d=AU.duration;if(d&&isFinite(d)&&!AU.paused){let c=null,acc=0;const tm=AU.currentTime;if(segs&&segs.length){let sg=segs[0];for(const x of segs)if(tm>=x[2])sg=x;const inw=ws.filter(w=>w.c>=sg[0]&&w.c<sg[1]),fr=Math.min(1,Math.max(0,(tm-sg[2])/Math.max(.05,sg[3]-sg[2])))*inw.reduce((a,b)=>a+b.w,0);for(const x of inw){if(acc>fr)break;c=x.c;acc+=x.w}}else{const f=Math.min(1,Math.max(0,tm-.05)/Math.max(.1,d-.15))*tot;for(const x of ws){if(acc>f)break;c=x.c;acc+=x.w}}if(c!=null&&c!==last){last=c;markWord(c)}}raf=requestAnimationFrame(tick)};
  AU.onended=()=>{clearWord();fin(true)};AU.onerror=()=>fin(false);
  AU.src=src;AU.defaultPlaybackRate=rate;AU.playbackRate=rate;try{AU.preservesPitch=true;AU.webkitPreservesPitch=true;AU.mozPreservesPitch=true}catch(e){}
  const pr=AU.play();if(pr&&pr.catch)pr.catch(()=>fin(false));tick()})}
@@ -730,11 +748,11 @@ function sizeBook(){const st=$('#stage'),sp=$('#spread');if(!st||!sp)return;cons
 function bkHead(){$('#bkTitle').textContent=book.title;$('#bkPage').textContent=`${pg+1} / ${book.pages.length}`;$('#bkProg').style.width=((pg+1)/book.pages.length*100)+'%';$('#bkSpd').textContent=(S.speed===1?'1':S.speed)+'x'}
 async function renderBook(){if(!book)return;const P=book.pages[pg];markSeen();const u=P.img?await imgURL(P.img):'';
  bkEl.classList.remove('hidden');bkHead();const sp=$('#spread');const two=isSpread();sp.className='spread '+(two?'two':'one');
- sp.innerHTML=two?pL(P,u,pg)+pR(P,pg):pS(P,u,pg);sizeBook();paintCur()}
+ sp.innerHTML=two?pL(P,u,pg)+pR(P,pg):pS(P,u,pg);sizeBook();paintCur();sfxSync();const sb=$('#bkSfx');sb.setAttribute('aria-pressed',String(!!S.sfx))}
 async function turnTo(p,dir,c=0){if(!book||p<0||p>=book.pages.length)return;
  const old=pg,OP=book.pages[old],NP=book.pages[p];
  if(flipping||p===old||matchMedia('(prefers-reduced-motion: reduce)').matches){pg=p;cur=c;return renderBook()}
- flipping=true;flipSound();
+ flipping=true;flipSound();setTimeout(()=>{if(S.sfx&&book&&pg===p)sfxPlay(pageFx()[1]['-1'])},650);
  const ou=OP.img?await imgURL(OP.img):'',nu=NP.img?await imgURL(NP.img):'';
  const sp=$('#spread'),two=sp.classList.contains('two');const leaf=document.createElement('div');
  if(two){if(dir>0){const front=pR(OP,old);pg=p;cur=c;sp.querySelector('.R').outerHTML=pR(NP,p);leaf.className='leaf fwd2';leaf.innerHTML=`<div class="face front">${front}</div><div class="face back">${pL(NP,nu,p)}</div>`}
@@ -745,15 +763,16 @@ async function turnTo(p,dir,c=0){if(!book||p<0||p>=book.pages.length)return;
  bkHead();sp.appendChild(leaf);
  await new Promise(r=>{leaf.addEventListener('animationend',e=>{if(e.target===leaf)r()});setTimeout(r,1150)});
  flipping=false;renderBook()}
-function showBook(){if(!book)return renderLib();view='book';$('#player').classList.add('hidden');$('#bBook').classList.add('hidden');$('#view').innerHTML='';renderBook()}
-function hideBook(){bkEl.classList.add('hidden');$('#bBook').classList.add('hidden');calm(false)}
+function showBook(){if(!book)return renderLib();view='book';ac();setTimeout(()=>{if(S.sfx&&view==='book')sfxPlay(pageFx()[1]['-1'])},400);$('#player').classList.add('hidden');$('#bBook').classList.add('hidden');$('#view').innerHTML='';renderBook()}
+function hideBook(){bkEl.classList.add('hidden');$('#bBook').classList.add('hidden');calm(false);sfxSync()}
 function openSettings(){const ch=(g,v,l)=>`<button class="chip" data-set="${g}" data-v="${v}" aria-pressed="${String(S[g])===String(v)}">${l}</button>`;
  const AM=window.AUDIO_MAN,accs=AM?Object.keys(AM.voices):['us','uk'];
  openSheet(`<div id="bkSet"><div class="hd"><h2>읽기 설정</h2><button class="ib" data-close aria-label="닫기">${icon.x}</button></div>
  <div class="grp"><span>속도</span>${[.75,1,1.25].map(v=>ch('speed',v,{0.75:'천천히',1:'보통',1.25:'빠르게'}[v])).join('')}</div>
  ${accs.length>1?`<div class="grp"><span>발음</span>${accs.map(a=>ch('accent',a,a==='us'?'미국식':'영국식')).join('')}</div>`:''}
- <div class="grp"><span>보기</span><label class="tog"><input type="checkbox" data-tog="showKo" ${S.showKo?'checked':''}>한글 뜻</label><label class="tog"><input type="checkbox" data-tog="autoNext" ${S.autoNext?'checked':''}>다음 장 자동 넘김</label><label class="tog"><input type="checkbox" data-tog="flipSound" ${S.flipSound?'checked':''}>책장 소리</label></div>
+ <div class="grp"><span>보기</span><label class="tog"><input type="checkbox" data-tog="showKo" ${S.showKo?'checked':''}>한글 뜻</label><label class="tog"><input type="checkbox" data-tog="autoNext" ${S.autoNext?'checked':''}>다음 장 자동 넘김</label><label class="tog"><input type="checkbox" data-tog="sfx" ${S.sfx?'checked':''}>장면 효과음</label><label class="tog"><input type="checkbox" data-tog="flipSound" ${S.flipSound?'checked':''}>책장 소리</label></div>
  <p class="small mute" style="margin:14px 0 0">${book&&recSrc(0)?'이 책은 AI 성우가 미리 녹음한 목소리로 읽어 줘요.':'이 책은 기기에 있는 음성으로 읽어 줘요.'} 단어를 누르면 뜻과 발음이 나와요.</p></div>`)}
+$('#bkSfx').onclick=()=>{S.sfx=!S.sfx;saveS();$('#bkSfx').setAttribute('aria-pressed',String(S.sfx));sfxSync();toast(S.sfx?'장면 효과음을 켰어요':'장면 효과음을 껐어요');if(S.sfx)sfxPlay('sparkle',.4)};
 $('#bkHome').onclick=renderLib;$('#bkRev').onclick=renderReview;$('#bkSetB').onclick=openSettings;
 $('#bkStudy').onclick=()=>{stopAll();view='reader';hideBook();$('#bBook').classList.remove('hidden');$('#player').classList.remove('hidden');renderStudy()};
 $('#bBook').onclick=()=>{stopAll();showBook()};
