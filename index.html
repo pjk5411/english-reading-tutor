@@ -724,7 +724,12 @@ function playRec(src,text,rate,run,segs){return new Promise(res=>{if(run!==runId
 
 /* ---------- page-turn sound ---------- */
 let AC=null;
-function flipSound(){if(S.flipSound)sfxPlay('flip'+(1+Math.floor(Math.random()*2)),1.2)}
+/* page-turn sound: plain media elements (same path as the narration), so it plays even where Web Audio is muted */
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+const FLIPS=['flip1','flip2','flip1'].map(n=>{const a=new Audio('sfx/'+n+'.mp3');a.preload='auto';return a});let flipOK=false,flipI=0;
+function unlockFlip(){if(flipOK)return;flipOK=true;FLIPS.forEach(a=>{a.muted=true;try{const p=a.play();if(p&&p.then)p.then(()=>{a.pause();a.currentTime=0;a.muted=false},()=>{a.muted=false});else{a.pause();a.muted=false}}catch(e){a.muted=false}})}
+document.addEventListener('pointerdown',unlockFlip,{once:true,capture:true});document.addEventListener('keydown',unlockFlip,{once:true,capture:true});
+function flipSound(){if(!S.flipSound)return;const a=FLIPS[flipI++%FLIPS.length];try{a.muted=false;a.volume=1;a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 
 /* ---------- book view ---------- */
 const bkEl=$('#bk');let flipping=false,calmT=0;
@@ -747,8 +752,9 @@ async function renderBook(){if(!book)return;const P=book.pages[pg];markSeen();co
  sp.innerHTML=two?pL(P,u,pg)+pR(P,pg):pS(P,u,pg);sizeBook();paintCur();sfxSync();const sb=$('#bkSfx');sb.setAttribute('aria-pressed',String(!!S.sfx))}
 async function turnTo(p,dir,c=0){if(!book||p<0||p>=book.pages.length)return;
  const old=pg,OP=book.pages[old],NP=book.pages[p];
+ if(p!==old)flipSound();
  if(flipping||p===old||matchMedia('(prefers-reduced-motion: reduce)').matches){pg=p;cur=c;return renderBook()}
- flipping=true;flipSound();setTimeout(()=>{if(S.sfx&&book&&pg===p)sfxPlay(pageFx()[1]['-1'])},650);
+ flipping=true;setTimeout(()=>{if(S.sfx&&book&&pg===p)sfxPlay(pageFx()[1]['-1'])},650);
  const ou=OP.img?await imgURL(OP.img):'',nu=NP.img?await imgURL(NP.img):'';
  const sp=$('#spread'),two=sp.classList.contains('two');const leaf=document.createElement('div');
  if(two){if(dir>0){const front=pR(OP,old);pg=p;cur=c;sp.querySelector('.R').outerHTML=pR(NP,p);leaf.className='leaf fwd2';leaf.innerHTML=`<div class="face front">${front}</div><div class="face back">${pL(NP,nu,p)}</div>`}
